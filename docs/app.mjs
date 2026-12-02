@@ -11,3 +11,6 @@ function clear(){generation++;$("report").value="";$("rows").replaceChildren();$
 $("clear").onclick=clear;
 $("report").onchange=async()=>{const g=++generation,f=$("report").files[0];$("rows").replaceChildren();if(!f){clear();return;}try{if(f.size>5*1024*1024)throw Error("Tệp vượt 5 MB");const r=JSON.parse(await f.text());if(g!==generation)return;for(const row of reportRows(r)){const tr=document.createElement("tr");for(const v of [row[0],fmt(row[1])+"%",fmt(row[2])+"%",row[3]]){const td=document.createElement("td");td.textContent=v;tr.append(td);}$("rows").append(tr);}$("report-status").textContent=(r.source==="OKX_PUBLIC_HISTORICAL"?"Nguồn khai báo: OKX lịch sử":r.source==="SYNTHETIC_FIXTURE_NOT_MARKET_DATA"?"DỮ LIỆU TỔNG HỢP":"CSV chưa xác thực")+" — chưa kiểm chứng độc lập; không phải lợi nhuận.";}catch(e){if(g===generation){$("rows").replaceChildren();$("report-status").textContent="Không đọc được: "+e.message;}}};
 window.addEventListener("pagehide",()=>{if(ws)stop("Đã ngắt kết nối.");});
+import {mountPaper} from "./paper-public.mjs";
+mountPaper(symbol=>ws?.readyState===WebSocket.OPEN?quotes.get(symbol):null);
+if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});

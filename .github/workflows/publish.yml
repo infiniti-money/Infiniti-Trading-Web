@@ -23,13 +23,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Verify six allowed files
+      - name: Verify ten allowed files
         run: |
           python - <<'PY'
           import hashlib,json
           from pathlib import Path
           docs=Path("docs")
-          names={"index.html","style.css","app.mjs","data.mjs",".nojekyll"}
+          names={"index.html","style.css","app.mjs","data.mjs","paper-public.mjs","app.webmanifest","app-icon.svg","sw.js",".nojekyll"}
           m=json.loads((docs/"manifest.json").read_text())
           assert m["mode"]=="PUBLIC_MARKET_READ_ONLY" and set(m["files"])==names
           assert {p.name for p in docs.iterdir()}==names|{"manifest.json"}
@@ -40,6 +40,8 @@ jobs:
           PY
           node --check docs/app.mjs
           node --check docs/data.mjs
+          node --check docs/paper-public.mjs
+          node --check docs/sw.js
       - name: Check Pages configuration
         id: pages
         env:

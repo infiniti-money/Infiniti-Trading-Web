@@ -3,9 +3,13 @@
   "mode": "PUBLIC_MARKET_READ_ONLY",
   "files": {
     ".nojekyll": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    "app.mjs": "7d5720affcabb8720e9f5b2a0286a9a56379b1d12cda5189a4f71d71747bea37",
+    "app-icon.svg": "25351abba1f006ea131505d4fd9a7214b02a1c60e5a19ae23effede2f17ad377",
+    "app.mjs": "a21a133fc66f7132775081f90efa26f7cf9947baa70d376b928e334116b944e9",
+    "app.webmanifest": "b681cb7b823a1d56624511662c39272179a2f5ae3ccb8f1c21ae4d4cbc6d1a3e",
     "data.mjs": "b6c3716ce6f335c2e172f8bc151293453402207a555be7327e6dd676bbbe8c0d",
-    "index.html": "8f56e4e0ba7488f565469ec316cda31ae7bfdcd778d67307967c8c9678daa91f",
-    "style.css": "75dfc478286ba411492afc17bf98ebd412e9d8b67f815fe6633497f4e1076e32"
+    "index.html": "89ef04c741101fdfea04aaf77becadb98a66055ab9ba27e84a08dd46a111ffb6",
+    "paper-public.mjs": "30c350ab50928207874b560be6490ff14d6355bed0f009323f0801420a76b3ce",
+    "style.css": "629d1a46b1fb60c4547766dceb5fe0405963a64edd70f333c1a7563374b00687",
+    "sw.js": "443e404c1bddf8dbd7b7df6e17f5b76eae6d6b4b376cd3719b0249dddf006661"
   }
 }

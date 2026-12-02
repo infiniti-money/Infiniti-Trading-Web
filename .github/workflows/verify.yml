@@ -15,7 +15,7 @@ jobs:
           import hashlib,json
           from pathlib import Path
           docs=Path("docs")
-          names={"index.html","style.css","app.mjs","data.mjs",".nojekyll"}
+          names={"index.html","style.css","app.mjs","data.mjs","paper-public.mjs","app.webmanifest","app-icon.svg","sw.js",".nojekyll"}
           manifest=json.loads((docs/"manifest.json").read_text())
           assert manifest["mode"]=="PUBLIC_MARKET_READ_ONLY"
           assert set(manifest["files"])==names
@@ -26,7 +26,9 @@ jobs:
               assert hashlib.sha256(p.read_bytes()).hexdigest()==digest,name
           assert "BTC-USDT-SWAP" in (docs/"data.mjs").read_text()
           assert "futures.html" not in (docs/"index.html").read_text()
-          print("PASS: 6 public files only, manifest verified")
+          print("PASS: 10 public files only, manifest verified")
           PY
       - run: node --check docs/app.mjs
       - run: node --check docs/data.mjs
+      - run: node --check docs/paper-public.mjs
+      - run: node --check docs/sw.js
