@@ -1,0 +1,32 @@
+name: Verify public frontend
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact public manifest
+        run: |
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          docs=Path("docs")
+          names={"index.html","style.css","app.mjs","data.mjs",".nojekyll"}
+          manifest=json.loads((docs/"manifest.json").read_text())
+          assert manifest["mode"]=="PUBLIC_MARKET_READ_ONLY"
+          assert set(manifest["files"])==names
+          assert {p.name for p in docs.iterdir()}==names|{"manifest.json"}
+          for name,digest in manifest["files"].items():
+              p=docs/name
+              assert p.is_file() and not p.is_symlink()
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==digest,name
+          assert "BTC-USDT-SWAP" in (docs/"data.mjs").read_text()
+          assert "futures.html" not in (docs/"index.html").read_text()
+          print("PASS: 6 public files only, manifest verified")
+          PY
+      - run: node --check docs/app.mjs
+      - run: node --check docs/data.mjs

@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "mode": "PUBLIC_MARKET_READ_ONLY",
+  "files": {
+    ".nojekyll": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "app.mjs": "7d5720affcabb8720e9f5b2a0286a9a56379b1d12cda5189a4f71d71747bea37",
+    "data.mjs": "b6c3716ce6f335c2e172f8bc151293453402207a555be7327e6dd676bbbe8c0d",
+    "index.html": "8f56e4e0ba7488f565469ec316cda31ae7bfdcd778d67307967c8c9678daa91f",
+    "style.css": "75dfc478286ba411492afc17bf98ebd412e9d8b67f815fe6633497f4e1076e32"
+  }
+}
