@@ -1,0 +1,122 @@
+name: Publish and verify website
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**','index.html','.nojekyll','.github/workflows/publish.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: website-publish
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      mode: ${{ steps.pages.outputs.mode }}
+      prefix: ${{ steps.pages.outputs.prefix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify six allowed files
+        run: |
+          python - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          docs=Path("docs")
+          names={"index.html","style.css","app.mjs","data.mjs",".nojekyll"}
+          m=json.loads((docs/"manifest.json").read_text())
+          assert m["mode"]=="PUBLIC_MARKET_READ_ONLY" and set(m["files"])==names
+          assert {p.name for p in docs.iterdir()}==names|{"manifest.json"}
+          for name,digest in m["files"].items():
+              p=docs/name
+              assert p.is_file() and not p.is_symlink()
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==digest,name
+          PY
+          node --check docs/app.mjs
+          node --check docs/data.mjs
+      - name: Check Pages configuration
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/pages" > "$RUNNER_TEMP/pages.json"
+          python - <<'PY'
+          import json,os
+          p=json.load(open(os.environ["RUNNER_TEMP"]+"/pages.json"))
+          mode=p.get("build_type")
+          source=p.get("source") or {}
+          print("Pages build type:",mode,"source:",source)
+          if mode=="workflow":
+              prefix=""
+          elif mode=="legacy" and source.get("branch")=="main" and source.get("path") in ("/","/docs"):
+              prefix="docs/" if source["path"]=="/" else ""
+          else:
+              raise SystemExit("Unsupported Pages source; select Actions or main /docs")
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write("mode="+mode+"\nprefix="+prefix+"\n")
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.mode == 'workflow'
+        with:
+          path: docs
+  deploy:
+    needs: prepare
+    if: needs.prepare.outputs.mode == 'workflow'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
+  rebuild-branch:
+    needs: prepare
+    if: needs.prepare.outputs.mode == 'legacy'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+    steps:
+      - name: Request Pages branch build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" --jq '{status,url}'
+  smoke:
+    needs: [prepare,deploy,rebuild-branch]
+    if: always() && needs.prepare.result == 'success' && (needs.deploy.result == 'success' || needs.rebuild-branch.result == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify published website and manifest
+        env:
+          PREFIX: ${{ needs.prepare.outputs.prefix }}
+        run: |
+          set -euo pipefail
+          base="https://infiniti-money.github.io/Infiniti-Trading-Web/"
+          for attempt in $(seq 1 24); do
+            if curl -fsSL --max-time 10 "${base}${PREFIX}manifest.json" -o "$RUNNER_TEMP/manifest.json" && cmp -s docs/manifest.json "$RUNNER_TEMP/manifest.json"; then
+              curl -fsSL --max-time 15 "${base}${PREFIX}index.html" -o "$RUNNER_TEMP/index.html"
+              cmp docs/index.html "$RUNNER_TEMP/index.html"
+              curl -fsSL --max-time 15 "${base}${PREFIX}app.mjs" -o "$RUNNER_TEMP/app.mjs"
+              cmp docs/app.mjs "$RUNNER_TEMP/app.mjs"
+              echo "PASS: verified live website ${base}${PREFIX}"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Public URL chưa phục vụ đúng phiên bản manifest"
+          exit 1
